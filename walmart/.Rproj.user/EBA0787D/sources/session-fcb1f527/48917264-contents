@@ -1,0 +1,176 @@
+---
+title: "HW 9"
+format: pdf
+editor: visual
+---
+
+## HW 9
+
+## 1.
+
+$$p(x \mid \sigma^2) \propto (\sigma2){-n/2} \exp!\left( -\frac{1}{2\sigma^2}\sum_{i=1}^n (x_i - \mu)^2 \right)$$
+
+$\text{SSE} = \sum_{i=1}^n (x_i - \mu)^2$
+
+$p(\sigma^2) \propto (\sigma2){-(\alpha_0 + 1)} \exp!\left( -\frac{\beta_0}{\sigma^2} \right)$
+
+$$p(\sigma^2 \mid x)
+\propto
+(\sigma^2)^{-n/2}
+\exp\left( -\frac{\text{SSE}}{2\sigma^2} \right)
+\cdot
+(\sigma^2)^{-(\alpha_0 + 1)}
+\exp\left( -\frac{\beta_0}{\sigma^2} \right)$$
+
+$$\propto
+(\sigma^2)^{-(\alpha_0 + 1 + n/2)}
+\exp\left(
+-\frac{\beta_0 + \tfrac{1}{2}\text{SSE}}{\sigma^2}
+\right)$$
+
+```{r}
+library(invgamma)
+a <- 2.01
+b <- 49
+mu <- 6.3
+n <- 7
+y <- c(8, 10, 12, 14, 2, 0, 0)
+x <- seq(0,150, length.out = 1000)
+
+prior <- dinvgamma(x, a, b)
+
+astar <- a + (n/2)
+bstar <- b + (1/2)*sum((y-mu)^2)
+c(astar, bstar)
+
+post <- dinvgamma(x, astar, bstar) 
+plot(x, prior, type = "l", col = "darkblue", main = "Prior and Posterior Distributions", xlab = "X-Values", ylab = "Density", ylim = c(0, .04))
+lines(x, post, type = "l", col = "lightblue")
+legend("topright", legend = c("Prior", "Posterior"), col = c("darkblue", "lightblue"), lwd = 2)
+```
+
+## 2.
+
+```{r}
+samp <- c(17.4, 13.4, 27.3, 25.1, 23.4, 13.6, 38.2, 23.5, 20.7, 28.3)
+a <- 4.5
+b <- 240
+x <- seq(0,150, length.out = 1000)
+mu = 20
+n <- 10
+prior <- dinvgamma(x, a, b)
+
+astar <- a + (n/2)
+bstar <- b + (1/2)*sum((samp-mu)^2)
+post <- dinvgamma(x, astar, bstar)
+
+# a
+
+plot(x, prior, type = "l", col = "purple", main = "Prior and Posterior Distributions of Variance", xlab = "Blood Lead Concentration", ylab = "Density", ylim = c(0, .05))
+lines(x, post, type = "l", col = "pink")
+legend("topright", legend = c("Prior", "Posterior"), col = c("purple", "pink"), lwd = 2)
+
+# b
+pinvgamma(49, astar, bstar)
+
+# c
+samps <- rinvgamma(10000, astar, bstar)
+newy <- rnorm(10000, mu, sqrt(samps))
+
+plot(density(newy),
+     xlab="Blood lead concentration",
+     main="Posterior Predictive Distribution")
+```
+
+## 3.
+
+```{r}
+y <- c(197, 199, 214, 217, 222, 223, 227,
+228, 234)
+n <- 9
+a <- 2.5
+b <- 600
+mu <- 220
+x <- seq(0,600, length.out = 1000)
+
+prior <- dinvgamma(x, a, b)
+
+# a
+
+astar <- a + (n/2)
+bstar <- b + (1/2)*sum((y-mu)^2)
+post <- dinvgamma(x, astar, bstar)
+# posterior distribution
+c(astar, bstar)
+
+# b
+b/(a - 1)
+
+# c
+bstar/(astar - 1)
+
+# d
+bstar/(astar + 1)
+
+# e
+plot(x, post, type = "l", col = "gold", main = "Prior and Posterior Distributions", xlab = "Serum Cholesterol Urban Levels", ylab = "Density", ylim = c(0, .01))
+lines(x, prior, type = "l", col = "blue3")
+legend("topright", legend = c("Posterior", "Prior"), col = c("gold", "blue3"), lwd = 2)
+
+```
+
+## 4.
+
+```{r}
+yr <- c(139, 142, 143, 144, 145, 148, 155,
+162, 171, 181)
+nr <- 10
+mur <- 150
+a <- 2.5
+b <- 600
+x <- seq(0,600, .01)
+
+# a
+astarr <- a + (nr/2)
+bstarr <- b + (1/2)*sum((yr-mur)^2)
+postr <- dinvgamma(x, astarr, bstarr)
+# posterior distribution
+c(astarr, bstarr)
+
+
+#b
+plot(x, postr, type = "l", main = "Posterior Distribution", xlab = "Serum Cholesterol Rural Levels", ylab = "Density")
+
+```
+
+## 5.
+
+```{r}
+
+# a
+N <- 10000
+
+urban <- rinvgamma(N, astar, bstar)
+rural <- rinvgamma(N, astarr, bstarr)
+ratio <- urban/rural
+x <- density(ratio)
+plot(x, type = "l", main = "Monte-Carlo Estimate of Posterior Distribution", xlab = "Draws", ylab = "Density")
+
+# b
+ciratio <- quantile(ratio, probs = c(0.025, 0.975))
+ciratio
+```
+
+It is important to determine whether our confidence interval includes one because we are taking a ratio. If our interval includs 1, then we can say that our two population variances are equal and there is no difference between cholesterol serum between rural and urban residents. However, we can see that our credible interval does not contain 1, so we know that the population variances are not equal.
+
+## 6.
+
+```{r}
+ynew <- rnorm(N, mean = mu, sd = sqrt(urban))
+
+plot(density(ynew),
+     main = "Posterior Predictive Distribution of Y_urban",
+     xlab = "Total Serum Cholesterol")
+```
+
+Using this, I would predict the total serum cholesterol for an urban resident of Guatemala would be about 220.
